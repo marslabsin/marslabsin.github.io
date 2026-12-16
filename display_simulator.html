@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DIY Pixel Display Simulator (320×240 & 320×480)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background-color: #09090b;
+      color: #f4f4f5;
+    }
+    /* Custom sleek scrollbars for modals/palette */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #18181b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #3f3f46;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #52525b;
+    }
+    canvas {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    .tool-btn.active {
+      background-color: #2563eb;
+      color: #ffffff;
+      border-color: #3b82f6;
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.45);
+    }
+  </style>
+</head>
+<body class="h-screen w-screen flex flex-col bg-zinc-950 text-zinc-100 font-sans">
+
+  <!-- TOP HEADER / HARDWARE WORKSTATION TOOLBAR -->
+  <header class="flex-none bg-zinc-900/95 border-b border-zinc-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-20">
+    <!-- Left: Brand, Resolution & Hardware Module Preset Switcher -->
+    <div class="flex flex-wrap items-center gap-2">
+      <div class="flex items-center gap-2 pr-2 border-r border-zinc-800">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-sm shadow-cyan-500/25">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="3" y="4" width="18" height="14" rx="2"/>
+            <path d="M8 21h8M12 18v3"/>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-xs sm:text-sm font-bold tracking-tight text-zinc-100">Pixel Display Sim</h1>
+          <p id="totalPixelsLabel" class="text-[10px] font-mono text-zinc-400">2.8" CYD TFT (ILI9341) • 320×240 (76,800 px)</p>
+        </div>
+      </div>
+
+      <!-- Resolution & Hardware Module Preset Switcher -->
+      <div class="flex items-center gap-1.5 bg-zinc-950 px-2 py-1 rounded-lg border border-zinc-800">
+        <span class="text-[11px] text-zinc-400 hidden sm:inline">Display:</span>
+        <select id="displayPresetSelect" title="Select Popular DIY OLED or TFT Display Module" class="bg-transparent text-xs font-mono font-semibold text-cyan-400 focus:outline-none cursor-pointer">
+          <optgroup label="Popular DIY OLED Modules" class="bg-zinc-900 text-zinc-300">
+            <option value="oled-096" data-w="128" data-h="64" data-name='0.96" OLED (SSD1306)' data-profile="oled-blue" class="bg-zinc-900">0.96" OLED (128×64)</option>
+            <option value="oled-096-dual" data-w="128" data-h="64" data-name='0.96" Dual-Zone OLED' data-profile="oled-dual-yb" class="bg-zinc-900">0.96" OLED Yellow/Blue (128×64)</option>
+            <option value="oled-130" data-w="128" data-h="64" data-name='1.3" OLED (SH1106)' data-profile="oled-white" class="bg-zinc-900">1.3" OLED (128×64)</option>
+            <option value="oled-091" data-w="128" data-h="32" data-name='0.91" Wide OLED (SSD1306)' data-profile="oled-blue" class="bg-zinc-900">0.91" OLED (128×32)</option>
+            <option value="oled-066" data-w="64" data-h="48" data-name='0.66" D1 Mini OLED' data-profile="oled-white" class="bg-zinc-900">0.66" OLED (64×48)</option>
+            <option value="oled-049" data-w="64" data-h="32" data-name='0.49" Micro OLED' data-profile="oled-blue" class="bg-zinc-900">0.49" OLED (64×32)</option>
+            <option value="oled-150" data-w="128" data-h="128" data-name='1.5" Square OLED (SSD1327)' data-profile="oled-amber" class="bg-zinc-900">1.5" Square OLED (128×128)</option>
+          </optgroup>
+          <optgroup label="Popular DIY TFT Displays" class="bg-zinc-900 text-zinc-300">
+            <option value="tft-180" data-w="128" data-h="160" data-name='1.8" TFT (ST7735)' data-profile="rgb" class="bg-zinc-900">1.8" TFT (128×160)</option>
+            <option value="tft-280" data-w="320" data-h="240" data-name='2.8" CYD TFT (ILI9341)' data-profile="rgb" selected class="bg-zinc-900">2.8" TFT (320×240)</option>
+            <option value="tft-350" data-w="320" data-h="480" data-name='3.5" CYD TFT (ST7796)' data-profile="rgb" class="bg-zinc-900">3.5" TFT (320×480)</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <!-- Rotate / Orientation Toggle -->
+      <button id="btnRotate" title="Rotate Display 90° (Landscape / Portrait)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/80 text-xs font-medium text-zinc-200 transition">
+        <svg class="w-3.5 h-3.5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+        </svg>
+        <span id="orientationLabel">Landscape</span>
+      </button>
+
+      <!-- Display Mode / Emulation Profile -->
+      <div class="flex items-center gap-1.5 bg-zinc-950 px-2 py-1 rounded-lg border border-zinc-800">
+        <span class="text-[11px] text-zinc-400 hidden sm:inline">Panel:</span>
+        <select id="panelProfileSelect" class="bg-transparent text-xs font-medium text-zinc-200 focus:outline-none cursor-pointer">
+          <option value="rgb" class="bg-zinc-900">Full RGB TFT (16-bit)</option>
+          <option value="oled-blue" class="bg-zinc-900">OLED Ice Blue (1-bit)</option>
+          <option value="oled-dual-yb" class="bg-zinc-900">0.96" OLED Yellow/Blue</option>
+          <option value="oled-white" class="bg-zinc-900">OLED Crisp White (1-bit)</option>
+          <option value="oled-amber" class="bg-zinc-900">OLED Warm Amber (1-bit)</option>
+          <option value="oled-green" class="bg-zinc-900">OLED Matrix Green (1-bit)</option>
+          <option value="lcd-green" class="bg-zinc-900">Retro Backlit LCD</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Center: Zoom & Display Matrix FX -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <div class="flex items-center bg-zinc-950 rounded-lg border border-zinc-800 p-0.5">
+        <button id="btnZoomOut" title="Zoom Out (-)" class="px-2 py-1 text-xs font-mono hover:bg-zinc-800 rounded text-zinc-300">−</button>
+        <select id="zoomSelect" title="Zoom Level" class="bg-transparent px-1.5 py-1 text-xs font-mono text-cyan-400 focus:outline-none cursor-pointer">
+          <option value="1" class="bg-zinc-900">1x (1:1)</option>
+          <option value="2" class="bg-zinc-900">2x</option>
+          <option value="3" class="bg-zinc-900" selected>3x</option>
+          <option value="4" class="bg-zinc-900">4x</option>
+          <option value="6" class="bg-zinc-900">6x</option>
+          <option value="8" class="bg-zinc-900">8x</option>
+          <option value="12" class="bg-zinc-900">12x</option>
+          <option value="16" class="bg-zinc-900">16x</option>
+        </select>
+        <button id="btnZoomIn" title="Zoom In (+)" class="px-2 py-1 text-xs font-mono hover:bg-zinc-800 rounded text-zinc-300">+</button>
+        <button id="btnFitScreen" title="Fit Display to Viewport" class="px-2 py-1 text-[11px] font-medium hover:bg-zinc-800 rounded text-zinc-300 border-l border-zinc-800 ml-0.5">Fit</button>
+      </div>
+
+      <!-- Pixel Matrix Grid Toggle -->
+      <button id="btnToggleGrid" title="Toggle Physical Pixel Gap Grid" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 border border-cyan-500/40 text-xs font-medium text-cyan-300 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/>
+        </svg>
+        <span class="hidden md:inline">Pixel Grid</span>
+      </button>
+
+      <!-- Backlight Glow Toggle -->
+      <button id="btnToggleGlow" title="Toggle Display Backlight / Phosphor Glow" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-800/80 hover:bg-zinc-700 border border-zinc-700/80 text-xs font-medium text-zinc-300 transition">
+        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/>
+        </svg>
+        <span class="hidden lg:inline">Glow</span>
+      </button>
+    </div>
+
+    <!-- Right: Demo Presets, Undo/Redo, Clear & Export -->
+    <div class="flex flex-wrap items-center gap-1.5">
+      <select id="presetSelect" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-200 focus:outline-none cursor-pointer">
+        <option value="" disabled selected>Load Demo Screen...</option>
+        <option value="dashboard">IoT Sensor Dashboard</option>
+        <option value="calibration">RGB & Pixel Alignment Grid</option>
+        <option value="terminal">ESP32 Boot Terminal</option>
+        <option value="invader">Retro Arcade Sprite</option>
+        <option value="waveform">Oscilloscope Waveform</option>
+      </select>
+
+      <div class="flex items-center bg-zinc-950 rounded-lg border border-zinc-800 p-0.5">
+        <button id="btnUndo" title="Undo (Ctrl+Z)" class="p-1.5 hover:bg-zinc-800 rounded text-zinc-300 disabled:opacity-35" disabled>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3"/></svg>
+        </button>
+        <button id="btnRedo" title="Redo (Ctrl+Y)" class="p-1.5 hover:bg-zinc-800 rounded text-zinc-300 disabled:opacity-35" disabled>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 15l6-6m0 0l-6-6m6 6H9a6 6 0 000 12h3"/></svg>
+        </button>
+      </div>
+
+      <button id="btnClear" title="Turn Off All Pixels (Clear Screen)" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-red-950/80 hover:border-red-800/70 hover:text-red-300 border border-zinc-700 text-xs font-medium text-zinc-300 transition">
+        Clear
+      </button>
+
+      <button id="btnExportModal" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm shadow-emerald-600/30 transition">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"/></svg>
+        <span>Export C / PNG</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE AREA: Left Tool Strip + Rulered Viewport -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- LEFT VERTICAL DRAWING & SELECTION TOOL RAIL -->
+    <aside class="flex-none w-12 sm:w-14 bg-zinc-900 border-r border-zinc-800 flex flex-col items-center py-2.5 gap-1.5 z-10 overflow-y-auto">
+      <!-- Pencil / Pixel Draw -->
+      <button data-tool="pencil" title="Pixel Pencil (P) - Left click to draw/toggle, Right click to turn off" class="tool-btn active w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+      </button>
+
+      <!-- Toggle Pixel State (On/Off flip) -->
+      <button data-tool="toggle" title="Toggle Pixel On/Off (T) - Click or drag to flip pixel state" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      </button>
+
+      <!-- Multi-Pixel Rectangular Selection (Marquee) -->
+      <button data-tool="select" title="Multi-Pixel Box Select (M) - Select region then click palette below to color all selected pixels! Hold Shift to add." class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition relative">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 2" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+        <span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-amber-400 border border-zinc-900"></span>
+      </button>
+
+      <!-- Eraser (Turn Pixel Off) -->
+      <button data-tool="eraser" title="Turn Off / Eraser (E)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 20H8.5l-4.293-4.293a1 1 0 010-1.414l10-10a1 1 0 011.414 0l5 5a1 1 0 010 1.414L13 18"/></svg>
+      </button>
+
+      <!-- Line Tool -->
+      <button data-tool="line" title="Line Tool (L)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5" stroke-linecap="round"/></svg>
+      </button>
+
+      <!-- Rectangle Outline -->
+      <button data-tool="rect" title="Rectangle Outline (R)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1"/></svg>
+      </button>
+
+      <!-- Filled Rectangle -->
+      <button data-tool="rect-fill" title="Filled Rectangle (Shift+R)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="1.5"/></svg>
+      </button>
+
+      <!-- Flood Fill Bucket -->
+      <button data-tool="fill" title="Flood Fill Bucket (G)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11l-8-8-8.6 8.6a2 2 0 000 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11zm-14 2h12m3 4c0 1.657-1.343 3-3 3s-3-1.343-3-3c0-1.5 3-4.5 3-4.5s3 3 3 4.5z"/></svg>
+      </button>
+
+      <!-- Eyedropper -->
+      <button data-tool="picker" title="Color Eyedropper (I)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 5l4 4m-2.5-5.5a2.121 2.121 0 013 3L9 17l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+
+      <!-- Pan / Hand Tool -->
+      <button data-tool="pan" title="Pan Viewport (H or Hold Spacebar + Drag)" class="tool-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-zinc-700/80 bg-zinc-800/70 hover:bg-zinc-700 flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 11.5V14m0-2.5v-6a1.5 1.5 0 113 0m-3 6a1.5 1.5 0 00-3 0v2a7.5 7.5 0 0015 0v-5a1.5 1.5 0 00-3 0m-6-3V11m0-5.5v-1a1.5 1.5 0 013 0v1m0 0V11m0-5.5a1.5 1.5 0 013 0v3m0 0V11"/></svg>
+      </button>
+
+      <div class="w-7 h-px bg-zinc-800 my-1"></div>
+
+      <!-- Brush Size Selector -->
+      <div class="flex flex-col items-center gap-1">
+        <span class="text-[9px] font-mono uppercase text-zinc-500">Size</span>
+        <select id="brushSizeSelect" title="Brush / Eraser Size" class="w-10 bg-zinc-800 border border-zinc-700 rounded-lg py-1 text-[11px] font-mono text-center text-zinc-200 focus:outline-none cursor-pointer">
+          <option value="1">1px</option>
+          <option value="2">2px</option>
+          <option value="4">4px</option>
+          <option value="8">8px</option>
+        </select>
+      </div>
+    </aside>
+
+    <!-- CENTER RULER + INTERACTIVE PIXEL GRID CANVAS AREA -->
+    <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-zinc-950 relative" id="viewportContainer">
+      <!-- Top Row: Corner Origin Box + Top Horizontal Pixel Ruler -->
+      <div class="flex-none h-7 flex border-b border-zinc-800 bg-zinc-900/95">
+        <!-- Top-Left Corner (Origin Marker) -->
+        <div class="flex-none w-10 h-7 border-r border-zinc-800 flex items-center justify-center bg-zinc-900 text-[10px] font-mono text-zinc-500" title="Pixel Origin (0,0)">
+          X\Y
+        </div>
+        <!-- Top X-Axis Ruler Canvas -->
+        <div class="flex-1 h-7 relative overflow-hidden">
+          <canvas id="topRulerCanvas" class="block w-full h-full"></canvas>
+        </div>
+      </div>
+
+      <!-- Bottom Row: Left Vertical Pixel Ruler + Main Interactive Display Canvas -->
+      <div class="flex-1 flex min-h-0 relative">
+        <!-- Left Y-Axis Ruler Canvas -->
+        <div class="flex-none w-10 h-full border-r border-zinc-800 bg-zinc-900/95 relative overflow-hidden">
+          <canvas id="leftRulerCanvas" class="block w-full h-full"></canvas>
+        </div>
+
+        <!-- Main Interactive Display Viewport -->
+        <div id="canvasWrapper" class="flex-1 h-full relative overflow-hidden cursor-crosshair bg-[#070709]">
+          <canvas id="displayCanvas" class="block w-full h-full"></canvas>
+
+          <!-- Floating Live Coordinate & Pixel Telemetry HUD (Top Right inside viewport) -->
+          <div class="absolute top-2.5 right-2.5 pointer-events-none flex items-center gap-2.5 bg-zinc-900/90 backdrop-blur-md border border-zinc-700/80 px-3 py-1.5 rounded-xl shadow-lg text-xs font-mono">
+            <div class="flex items-center gap-1.5">
+              <span class="text-zinc-500">POS:</span>
+              <span id="hudCoords" class="text-cyan-400 font-semibold w-20">---, ---</span>
+            </div>
+            <div class="w-px h-3.5 bg-zinc-700"></div>
+            <div class="flex items-center gap-1.5">
+              <span id="hudSwatch" class="w-3 h-3 rounded-sm border border-zinc-600 bg-black"></span>
+              <span id="hudColor" class="text-zinc-300">OFF</span>
+            </div>
+            <div id="hudSelectionBadge" class="hidden items-center gap-1.5 pl-2 border-l border-zinc-700 text-amber-400">
+              <span>SEL:</span>
+              <span id="hudSelectionInfo" class="font-semibold">0 px</span>
+            </div>
+          </div>
+
+          <!-- Floating Mini Help Hint (Bottom Right inside viewport) -->
+          <div class="hidden sm:flex absolute bottom-2.5 right-2.5 pointer-events-none items-center gap-2 bg-zinc-900/80 backdrop-blur px-2.5 py-1 rounded-lg border border-zinc-800/80 text-[10px] font-mono text-zinc-400">
+            <span>Wheel: Zoom</span>
+            <span>•</span>
+            <span>Space+Drag / Middle: Pan</span>
+            <span>•</span>
+            <span>Right-Click: Off</span>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- BOTTOM DOCKED PAINT PALETTE & MULTI-SELECTION ACTION BAR -->
+  <footer class="flex-none bg-zinc-900 border-t border-zinc-800 px-3 py-2 z-20 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+    
+    <!-- Left: Active Color & Off-Pixel State Controls -->
+    <div class="flex flex-wrap items-center gap-2.5">
+      <!-- Active Brush Color & Custom Picker -->
+      <div class="flex items-center gap-2 bg-zinc-950 px-2.5 py-1.5 rounded-xl border border-zinc-800">
+        <label class="relative w-7 h-7 rounded-lg overflow-hidden border-2 border-zinc-600 cursor-pointer shadow-inner flex-none" title="Pick Custom RGB Color">
+          <input type="color" id="customColorInput" value="#00e5ff" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+          <div id="activeColorPreview" class="w-full h-full" style="background-color: #00e5ff;"></div>
+        </label>
+        <div class="leading-tight">
+          <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Active Color</div>
+          <div id="activeColorHex" class="text-xs font-mono font-bold text-zinc-200">#00E5FF</div>
+        </div>
+      </div>
+
+      <!-- Explicit "PIXEL OFF / UNLIT" Swatch Button -->
+      <button id="btnSelectOffState" title="Set Brush to Pixel OFF (Unlit Display Background)" class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-300 transition">
+        <span class="w-4 h-4 rounded bg-zinc-950 border border-zinc-600 relative flex items-center justify-center">
+          <span class="w-3.5 h-px bg-red-500 rotate-45 block"></span>
+        </span>
+        <span>Pixel OFF</span>
+      </button>
+
+      <!-- Multi-Pixel Selection Contextual Controls (Highlights when pixels are selected!) -->
+      <div id="selectionActionPanel" class="flex items-center gap-1.5 bg-amber-500/10 border border-amber-500/40 px-2.5 py-1 rounded-xl transition-all">
+        <div class="flex items-center gap-1.5 pr-1.5 border-r border-amber-500/30">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="selectionStatusText" class="text-xs font-medium text-amber-300">No Selection (Use Box Select)</span>
+        </div>
+        <button id="btnFillSelection" disabled class="px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 disabled:opacity-40 disabled:pointer-events-none text-zinc-950 text-xs font-bold transition">
+          Fill Selected
+        </button>
+        <button id="btnTurnOffSelection" disabled class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 text-xs font-medium border border-zinc-700 transition">
+          Turn Off
+        </button>
+        <button id="btnInvertSelection" disabled class="px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 text-xs font-medium border border-zinc-700 transition">
+          Invert
+        </button>
+        <button id="btnClearSelection" disabled title="Deselect (Esc)" class="px-1.5 py-1 rounded-lg hover:bg-zinc-800 disabled:opacity-40 disabled:pointer-events-none text-zinc-400 text-xs">
+          ✕
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Curated Embedded Display Paint Palette Swatches -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0">
+      <span class="text-[10px] font-mono uppercase text-zinc-500 mr-1 hidden xl:inline">Palette:</span>
+      <div id="paletteContainer" class="flex items-center gap-1.5">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </footer>
+
+  <!-- EXPORT C / C++ ARRAY & PNG MODAL -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-zinc-100">Export Display Framebuffer</h2>
+          <p class="text-xs text-zinc-400">Generate ready-to-paste C/C++ arrays for Arduino, ESP32, TFT_eSPI & Adafruit_GFX</p>
+        </div>
+        <button id="btnCloseExport" class="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200">✕</button>
+      </div>
+
+      <div class="p-5 flex-1 overflow-y-auto space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <label class="text-xs text-zinc-400 font-medium">Format:</label>
+            <select id="exportFormatSelect" class="bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs font-mono text-cyan-400 focus:outline-none">
+              <option value="rgb565">C++ uint16_t[] RGB565 (TFT_eSPI / ILI9341)</option>
+              <option value="mono1bit">C++ uint8_t[] 1-Bit Monochrome (Adafruit_GFX)</option>
+            </select>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnDownloadPng" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+              Download PNG
+            </button>
+            <button id="btnCopyCode" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition">
+              Copy C++ Code
+            </button>
+          </div>
+        </div>
+
+        <div class="relative">
+          <textarea id="exportCodeOutput" readonly class="w-full h-64 bg-zinc-950 border border-zinc-800 rounded-xl p-3 font-mono text-xs text-emerald-400 focus:outline-none resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="px-5 py-3 border-t border-zinc-800 bg-zinc-950/60 flex items-center justify-between text-xs text-zinc-400">
+        <span id="exportStatsLabel">Resolution: 320×240</span>
+        <span id="copyFeedbackToast" class="text-emerald-400 font-semibold opacity-0 transition-opacity">Copied to clipboard!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC -->
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. STATE & DISPLAY BUFFER ARCHITECTURE
+      // =========================================================================
+      const state = {
+        baseWidth: 320,
+        baseHeight: 240,
+        moduleName: '2.8" CYD TFT (ILI9341)',
+        isPortrait: false,
+        width: 320,
+        height: 240,
+        // Framebuffer: Uint32Array of length width * height.
+        // Value 0 = Pixel OFF (unlit).
+        // Non-zero = 0xFFBBGGRR (little-endian ABGR for fast ImageData) or 0x01RRGGBB.
+        // We store 0 for OFF, and (0xFF000000 | (b << 16) | (g << 8) | r) for ON!
+        buffer: null,
+
+        // Viewport Camera (Zoom & Pan in screen CSS pixels)
+        zoom: 3,
+        panX: 36,
+        panY: 28,
+
+        // Visual FX
+        showPixelGrid: true,
+        showBacklightGlow: false,
+        panelProfile: 'rgb', // 'rgb', 'oled-blue', 'oled-white', 'oled-amber', 'lcd-green'
+
+        // Tools & Brush
+        tool: 'pencil', // 'pencil', 'toggle', 'select', 'eraser', 'line', 'rect', 'rect-fill', 'fill', 'picker', 'pan'
+        brushSize: 1,
+        activeColorHex: '#00E5FF',
+        isBrushOffMode: false,
+
+        // Multi-Pixel Selection (Set of linear pixel indices `y * width + x`)
+        selectedPixels: new Set(),
+        selectionBounds: null, // { minX, minY, maxX, maxY }
+
+        // Pointer / Interaction State
+        isPointerDown: false,
+        pointerButton: 0,
+        isSpacePressed: false,
+        dragStartScreen: { x: 0, y: 0 },
+        panStart: { x: 0, y: 0 },
+        dragStartPixel: null,
+        currentHoverPixel: null,
+        lastDrawnPixel: null,
+        toggleStrokeTargetState: true, // true = turn on, false = turn off
+
+        // Shape / Selection Preview Overlay
+        previewRect: null, // { x0, y0, x1, y1 }
+        previewLine: null, // { x0, y0, x1, y1 }
+
+        // Undo / Redo Stacks (stores Uint32Array snapshots)
+        undoStack: [],
+        redoStack: [],
+        maxHistory: 35,
+
+        // Animation loop for marching ants selection
+        dashOffset: 0
+      };
+
+      // Curated Embedded Display Paint Palette
+      const PALETTE_SWATCHES = [
+        { name: 'Pure White', hex: '#FFFFFF' },
+        { name: 'Ice Cyan', hex: '#00E5FF' },
+        { name: 'Neon Green', hex: '#00FF66' },
+        { name: 'Amber OLED', hex: '#FFB300' },
+        { name: 'Signal Red', hex: '#FF2A55' },
+        { name: 'Deep Blue', hex: '#2979FF' },
+        { name: 'Magenta', hex: '#F50057' },
+        { name: 'Bright Yellow', hex: '#FFEA00' },
+        { name: 'Orange', hex: '#FF6D00' },
+        { name: 'Mint', hex: '#1DE9B6' },
+        { name: 'Violet', hex: '#D500F9' },
+        { name: 'Light Gray', hex: '#B0BEC5' },
+        { name: 'Dark Slate', hex: '#37474F' },
+        { name: 'Deep Black (Lit)', hex: '#101014' }
+      ];
+
+      // Panel Profile Visual Definitions
+      const PANEL_PROFILES = {
+        'rgb': {
+          offBg: [13, 15, 20],
+          bezelGlow: 'rgba(56, 189, 248, 0.14)',
+          monoTint: null
+        },
+        'oled-blue': {
+          offBg: [5, 8, 14],
+          bezelGlow: 'rgba(56, 189, 248, 0.32)',
+          monoTint: [56, 189, 248]
+        },
+        'oled-dual-yb': {
+          offBg: [6, 8, 13],
+          bezelGlow: 'rgba(255, 212, 59, 0.28)',
+          monoTint: [56, 189, 248],
+          topZoneTint: [255, 212, 59], // Top 16px yellow zone on 0.96" dual-color SSD1306
+          topZoneRows: 16
+        },
+        'oled-white': {
+          offBg: [7, 7, 9],
+          bezelGlow: 'rgba(248, 250, 252, 0.25)',
+          monoTint: [248, 250, 252]
+        },
+        'oled-amber': {
+          offBg: [14, 9, 4],
+          bezelGlow: 'rgba(251, 191, 36, 0.28)',
+          monoTint: [251, 191, 36]
+        },
+        'oled-green': {
+          offBg: [5, 13, 8],
+          bezelGlow: 'rgba(74, 222, 128, 0.28)',
+          monoTint: [74, 222, 128]
+        },
+        'lcd-green': {
+          offBg: [138, 168, 50], // Classic reflective/backlit yellow-green LCD off background
+          bezelGlow: 'rgba(163, 230, 53, 0.28)',
+          monoTint: [22, 34, 14] // Dark liquid crystal active pixel
+        }
+      };
+
+      // =========================================================================
+      // 2. DOM ELEMENTS & OFFSCREEN RENDERING BUFFERS
+      // =========================================================================
+      const displayCanvas = document.getElementById('displayCanvas');
+      const displayCtx = displayCanvas.getContext('2d', { alpha: false });
+      const topRulerCanvas = document.getElementById('topRulerCanvas');
+      const topRulerCtx = topRulerCanvas.getContext('2d');
+      const leftRulerCanvas = document.getElementById('leftRulerCanvas');
+      const leftRulerCtx = leftRulerCanvas.getContext('2d');
+      const canvasWrapper = document.getElementById('canvasWrapper');
+
+      // Offscreen 1:1 pixel canvas used to blit the framebuffer super fast
+      const offscreenCanvas = document.createElement('canvas');
+      const offscreenCtx = offscreenCanvas.getContext('2d');
+      let offscreenImageData = null;
+
+      // =========================================================================
+      // 3. COLOR PACKING & BUFFER HELPERS
+      // =========================================================================
+      function hexToPacked(hex) {
+        const clean = hex.replace('#', '');
+        const r = parseInt(clean.substring(0, 2), 16) || 0;
+        const g = parseInt(clean.substring(2, 4), 16) || 0;
+        const b = parseInt(clean.substring(4, 6), 16) || 0;
+        // Little-endian ABGR: Alpha=255 (0xFF) marks pixel as ON
+        return (0xFF000000 | (b << 16) | (g << 8) | r) >>> 0;
+      }
+
+      function packedToHex(packed) {
+        if (packed === 0) return 'OFF';
+        const r = packed & 0xFF;
+        const g = (packed >> 8) & 0xFF;
+        const b = (packed >> 16) & 0xFF;
+        return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      function packedToRgb565(packed) {
+        if (packed === 0) return 0x0000;
+        const r = packed & 0xFF;
+        const g = (packed >> 8) & 0xFF;
+        const b = (packed >> 16) & 0xFF;
+        return ((r & 0xF8) << 8) | ((g & 0xFC) << 3) | (b >> 3);
+      }
+
+      function initBuffer(w, h, preserveOld = false) {
+        const oldBuf = state.buffer;
+        const oldW = state.width;
+        const oldH = state.height;
+
+        state.width = w;
+        state.height = h;
+        state.buffer = new Uint32Array(w * h);
+
+        if (preserveOld && oldBuf) {
+          const copyW = Math.min(oldW, w);
+          const copyH = Math.min(oldH, h);
+          for (let y = 0; y < copyH; y++) {
+            for (let x = 0; x < copyW; x++) {
+              state.buffer[y * w + x] = oldBuf[y * oldW + x];
+            }
+          }
+        }
+
+        offscreenCanvas.width = w;
+        offscreenCanvas.height = h;
+        offscreenImageData = offscreenCtx.createImageData(w, h);
+
+        // Clear selection when dimensions change
+        clearSelection();
+        updateHeaderStats();
+      }
+
+      function saveUndoSnapshot() {
+        state.undoStack.push(new Uint32Array(state.buffer));
+        if (state.undoStack.length > state.maxHistory) {
+          state.undoStack.shift();
+        }
+        state.redoStack = [];
+        updateUndoRedoButtons();
+      }
+
+      function undo() {
+        if (state.undoStack.length === 0) return;
+        state.redoStack.push(new Uint32Array(state.buffer));
+        state.buffer = state.undoStack.pop();
+        updateUndoRedoButtons();
+        renderAll();
+      }
+
+      function redo() {
+        if (state.redoStack.length === 0) return;
+        state.undoStack.push(new Uint32Array(state.buffer));
+        state.buffer = state.redoStack.pop();
+        updateUndoRedoButtons();
+        renderAll();
+      }
+
+      function updateUndoRedoButtons() {
+        document.getElementById('btnUndo').disabled = state.undoStack.length === 0;
+        document.getElementById('btnRedo').disabled = state.redoStack.length === 0;
+      }
+
+      function updateHeaderStats() {
+        const total = state.width * state.height;
+        const totalPixelsEl = document.getElementById('totalPixelsLabel');
+        if (totalPixelsEl) {
+          totalPixelsEl.textContent =
+            `${state.moduleName} • ${state.width}×${state.height} (${total.toLocaleString()} px)`;
+        }
+        const orientationEl = document.getElementById('orientationLabel');
+        if (orientationEl) {
+          orientationEl.textContent =
+            state.width >= state.height ? 'Landscape' : 'Portrait';
+        }
+      }
+
+      // =========================================================================
+      // 4. PIXEL DRAWING & RASTERIZATION ALGORITHMS
+      // =========================================================================
+      function setPixelRaw(x, y, packedVal) {
+        if (x < 0 || y < 0 || x >= state.width || y >= state.height) return;
+        state.buffer[y * state.width + x] = packedVal;
+      }
+
+      function paintBrushAt(cx, cy, packedVal) {
+        const size = state.brushSize;
+        const offset = Math.floor(size / 2);
+        for (let dy = 0; dy < size; dy++) {
+          for (let dx = 0; dx < size; dx++) {
+            setPixelRaw(cx - offset + dx, cy - offset + dy, packedVal);
+          }
+        }
+      }
+
+      function drawLinePixels(x0, y0, x1, y1, packedVal, useBrush = false) {
+        let dx = Math.abs(x1 - x0);
+        let dy = Math.abs(y1 - y0);
+        let sx = x0 < x1 ? 1 : -1;
+        let sy = y0 < y1 ? 1 : -1;
+        let err = dx - dy;
+
+        while (true) {
+          if (useBrush) {
+            paintBrushAt(x0, y0, packedVal);
+          } else {
+            setPixelRaw(x0, y0, packedVal);
+          }
+          if (x0 === x1 && y0 === y1) break;
+          const e2 = 2 * err;
+          if (e2 > -dy) {
+            err -= dy;
+            x0 += sx;
+          }
+          if (e2 < dx) {
+            err += dx;
+            y0 += sy;
+          }
+        }
+      }
+
+      function drawRectPixels(x0, y0, x1, y1, packedVal, filled = false) {
+        const minX = Math.max(0, Math.min(x0, x1));
+        const maxX = Math.min(state.width - 1, Math.max(x0, x1));
+        const minY = Math.max(0, Math.min(y0, y1));
+        const maxY = Math.min(state.height - 1, Math.max(y0, y1));
+
+        if (filled) {
+          for (let y = minY; y <= maxY; y++) {
+            for (let x = minX; x <= maxX; x++) {
+              state.buffer[y * state.width + x] = packedVal;
+            }
+          }
+        } else {
+          for (let x = minX; x <= maxX; x++) {
+            state.buffer[minY * state.width + x] = packedVal;
+            state.buffer[maxY * state.width + x] = packedVal;
+          }
+          for (let y = minY; y <= maxY; y++) {
+            state.buffer[y * state.width + minX] = packedVal;
+            state.buffer[y * state.width + maxX] = packedVal;
+          }
+        }
+      }
+
+      function floodFill(startX, startY, replacementPacked) {
+        const w = state.width;
+        const h = state.height;
+        if (startX < 0 || startY < 0 || startX >= w || startY >= h) return;
+
+        const targetPacked = state.buffer[startY * w + startX];
+        if (targetPacked === replacementPacked) return;
+
+        const stack = [[startX, startY]];
+        const visited = new Uint8Array(w * h);
+
+        while (stack.length > 0) {
+          const [x, y] = stack.pop();
+          const idx = y * w + x;
+          if (visited[idx]) continue;
+          if (state.buffer[idx] !== targetPacked) continue;
+
+          visited[idx] = 1;
+          state.buffer[idx] = replacementPacked;
+
+          if (x > 0) stack.push([x - 1, y]);
+          if (x < w - 1) stack.push([x + 1, y]);
+          if (y > 0) stack.push([x, y - 1]);
+          if (y < h - 1) stack.push([x, y + 1]);
+        }
+      }
+
+      // =========================================================================
+      // 5. MULTI-PIXEL SELECTION MANAGEMENT
+      // =========================================================================
+      function selectRectRegion(x0, y0, x1, y1, additive = false) {
+        if (!additive) {
+          state.selectedPixels.clear();
+        }
+        const minX = Math.max(0, Math.min(x0, x1));
+        const maxX = Math.min(state.width - 1, Math.max(x0, x1));
+        const minY = Math.max(0, Math.min(y0, y1));
+        const maxY = Math.min(state.height - 1, Math.max(y0, y1));
+
+        for (let y = minY; y <= maxY; y++) {
+          for (let x = minX; x <= maxX; x++) {
+            state.selectedPixels.add(y * state.width + x);
+          }
+        }
+        recomputeSelectionBounds();
+        updateSelectionUI();
+      }
+
+      function recomputeSelectionBounds() {
+        if (state.selectedPixels.size === 0) {
+          state.selectionBounds = null;
+          return;
+        }
+        let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+        const w = state.width;
+        for (const idx of state.selectedPixels) {
+          const x = idx % w;
+          const y = (idx - x) / w;
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+        state.selectionBounds = { minX, minY, maxX, maxY };
+      }
+
+      function clearSelection() {
+        state.selectedPixels.clear();
+        state.selectionBounds = null;
+        updateSelectionUI();
+      }
+
+      function applyColorToSelection(packedVal) {
+        if (state.selectedPixels.size === 0) return;
+        saveUndoSnapshot();
+        for (const idx of state.selectedPixels) {
+          state.buffer[idx] = packedVal;
+        }
+        renderAll();
+      }
+
+      function invertSelectionPixels() {
+        if (state.selectedPixels.size === 0) return;
+        saveUndoSnapshot();
+        const activePacked = hexToPacked(state.activeColorHex);
+        for (const idx of state.selectedPixels) {
+          state.buffer[idx] = state.buffer[idx] === 0 ? activePacked : 0;
+        }
+        renderAll();
+      }
+
+      function updateSelectionUI() {
+        const count = state.selectedPixels.size;
+        const statusText = document.getElementById('selectionStatusText');
+        const btnFill = document.getElementById('btnFillSelection');
+        const btnOff = document.getElementById('btnTurnOffSelection');
+        const btnInv = document.getElementById('btnInvertSelection');
+        const btnClr = document.getElementById('btnClearSelection');
+        const hudBadge = document.getElementById('hudSelectionBadge');
+        const hudInfo = document.getElementById('hudSelectionInfo');
+
+        if (count > 0 && state.selectionBounds) {
+          const b = state.selectionBounds;
+          const bw = b.maxX - b.minX + 1;
+          const bh = b.maxY - b.minY + 1;
+          statusText.textContent = `${count.toLocaleString()} px selected (${bw}×${bh}) — Click any color below!`;
+          btnFill.disabled = false;
+          btnOff.disabled = false;
+          btnInv.disabled = false;
+          btnClr.disabled = false;
+          hudBadge.classList.remove('hidden');
+          hudBadge.classList.add('flex');
+          hudInfo.textContent = `${bw}×${bh} (${count}px)`;
+        } else {
+          statusText.textContent = 'No Selection (Use Box Select)';
+          btnFill.disabled = true;
+          btnOff.disabled = true;
+          btnInv.disabled = true;
+          btnClr.disabled = true;
+          hudBadge.classList.add('hidden');
+          hudBadge.classList.remove('flex');
+        }
+      }
+
+      // =========================================================================
+      // 6. HIGH-SPEED RENDERING ENGINE (CANVAS + TOP/LEFT COORDINATE RULERS)
+      // =========================================================================
+      function resizeCanvases() {
+        const dpr = window.devicePixelRatio || 1;
+
+        const dispRect = canvasWrapper.getBoundingClientRect();
+        displayCanvas.width = Math.max(1, Math.floor(dispRect.width * dpr));
+        displayCanvas.height = Math.max(1, Math.floor(dispRect.height * dpr));
+
+        const topRect = topRulerCanvas.parentElement.getBoundingClientRect();
+        topRulerCanvas.width = Math.max(1, Math.floor(topRect.width * dpr));
+        topRulerCanvas.height = Math.max(1, Math.floor(topRect.height * dpr));
+
+        const leftRect = leftRulerCanvas.parentElement.getBoundingClientRect();
+        leftRulerCanvas.width = Math.max(1, Math.floor(leftRect.width * dpr));
+        leftRulerCanvas.height = Math.max(1, Math.floor(leftRect.height * dpr));
+
+        renderAll();
+      }
+
+      function fitDisplayToScreen() {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const padding = 48;
+        const availW = Math.max(100, rect.width - padding);
+        const availH = Math.max(100, rect.height - padding);
+        const fitZoom = Math.max(1, Math.min(16, Math.floor(Math.min(availW / state.width, availH / state.height))));
+
+        state.zoom = fitZoom;
+        document.getElementById('zoomSelect').value = String(fitZoom);
+
+        const dispW = state.width * state.zoom;
+        const dispH = state.height * state.zoom;
+        state.panX = Math.floor((rect.width - dispW) / 2);
+        state.panY = Math.floor((rect.height - dispH) / 2);
+        renderAll();
+      }
+
+      function setZoom(newZoom, pivotClientX = null, pivotClientY = null) {
+        const clamped = Math.max(1, Math.min(24, newZoom));
+        const rect = canvasWrapper.getBoundingClientRect();
+        const px = pivotClientX !== null ? pivotClientX - rect.left : rect.width / 2;
+        const py = pivotClientY !== null ? pivotClientY - rect.top : rect.height / 2;
+
+        // Keep pixel under cursor stationary when zooming
+        const gridX = (px - state.panX) / state.zoom;
+        const gridY = (py - state.panY) / state.zoom;
+
+        state.zoom = clamped;
+        state.panX = Math.round(px - gridX * state.zoom);
+        state.panY = Math.round(py - gridY * state.zoom);
+
+        const zoomSelect = document.getElementById('zoomSelect');
+        if ([...zoomSelect.options].some(o => Number(o.value) === clamped)) {
+          zoomSelect.value = String(clamped);
+        }
+        renderAll();
+      }
+
+      function renderRulers() {
+        const dpr = window.devicePixelRatio || 1;
+        const z = state.zoom;
+
+        // Determine smart tick interval based on zoom so numbers never overlap
+        let majorStep = 10;
+        let minorStep = 5;
+        if (z <= 1) { majorStep = 50; minorStep = 10; }
+        else if (z <= 2) { majorStep = 20; minorStep = 10; }
+        else if (z <= 4) { majorStep = 10; minorStep = 5; }
+        else if (z <= 8) { majorStep = 10; minorStep = 1; }
+        else { majorStep = 5; minorStep = 1; }
+
+        // --- TOP HORIZONTAL RULER (X-AXIS PIXEL NUMBERS) ---
+        const tw = topRulerCanvas.width;
+        const th = topRulerCanvas.height;
+        topRulerCtx.save();
+        topRulerCtx.scale(dpr, dpr);
+        const cssTw = tw / dpr;
+        const cssTh = th / dpr;
+
+        topRulerCtx.fillStyle = '#121215';
+        topRulerCtx.fillRect(0, 0, cssTw, cssTh);
+
+        // Highlight active display span on ruler
+        const startScreenX = state.panX;
+        const endScreenX = state.panX + state.width * z;
+        topRulerCtx.fillStyle = '#1c1c22';
+        topRulerCtx.fillRect(Math.max(0, startScreenX), 0, Math.min(cssTw, endScreenX) - Math.max(0, startScreenX), cssTh);
+
+        topRulerCtx.font = '600 10px "JetBrains Mono", monospace';
+        topRulerCtx.textAlign = 'left';
+        topRulerCtx.textBaseline = 'top';
+
+        const firstCol = Math.max(0, Math.floor(-state.panX / z));
+        const lastCol = Math.min(state.width, Math.ceil((cssTw - state.panX) / z));
+
+        for (let x = firstCol; x <= lastCol; x++) {
+          const sx = Math.round(state.panX + x * z) + 0.5;
+          if (x % majorStep === 0 || x === state.width) {
+            topRulerCtx.strokeStyle = x === 0 || x === state.width ? '#22d3ee' : '#71717a';
+            topRulerCtx.beginPath();
+            topRulerCtx.moveTo(sx, cssTh - 11);
+            topRulerCtx.lineTo(sx, cssTh);
+            topRulerCtx.stroke();
+
+            if (x < state.width || z >= 3) {
+              topRulerCtx.fillStyle = x === 0 || x === state.width ? '#22d3ee' : '#a1a1aa';
+              topRulerCtx.fillText(String(x), sx + 3, 3);
+            }
+          } else if (x % minorStep === 0) {
+            topRulerCtx.strokeStyle = '#3f3f46';
+            topRulerCtx.beginPath();
+            topRulerCtx.moveTo(sx, cssTh - 5);
+            topRulerCtx.lineTo(sx, cssTh);
+            topRulerCtx.stroke();
+          }
+        }
+
+        // Hover X marker on top ruler
+        if (state.currentHoverPixel) {
+          const hx = state.panX + state.currentHoverPixel.x * z;
+          topRulerCtx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+          topRulerCtx.fillRect(hx, 0, Math.max(2, z), cssTh);
+        }
+        topRulerCtx.restore();
+
+        // --- LEFT VERTICAL RULER (Y-AXIS PIXEL NUMBERS) ---
+        const lw = leftRulerCanvas.width;
+        const lh = leftRulerCanvas.height;
+        leftRulerCtx.save();
+        leftRulerCtx.scale(dpr, dpr);
+        const cssLw = lw / dpr;
+        const cssLh = lh / dpr;
+
+        leftRulerCtx.fillStyle = '#121215';
+        leftRulerCtx.fillRect(0, 0, cssLw, cssLh);
+
+        const startScreenY = state.panY;
+        const endScreenY = state.panY + state.height * z;
+        leftRulerCtx.fillStyle = '#1c1c22';
+        leftRulerCtx.fillRect(0, Math.max(0, startScreenY), cssLw, Math.min(cssLh, endScreenY) - Math.max(0, startScreenY));
+
+        leftRulerCtx.font = '600 9.5px "JetBrains Mono", monospace';
+        leftRulerCtx.textAlign = 'right';
+        leftRulerCtx.textBaseline = 'top';
+
+        const firstRow = Math.max(0, Math.floor(-state.panY / z));
+        const lastRow = Math.min(state.height, Math.ceil((cssLh - state.panY) / z));
+
+        for (let y = firstRow; y <= lastRow; y++) {
+          const sy = Math.round(state.panY + y * z) + 0.5;
+          if (y % majorStep === 0 || y === state.height) {
+            leftRulerCtx.strokeStyle = y === 0 || y === state.height ? '#22d3ee' : '#71717a';
+            leftRulerCtx.beginPath();
+            leftRulerCtx.moveTo(cssLw - 10, sy);
+            leftRulerCtx.lineTo(cssLw, sy);
+            leftRulerCtx.stroke();
+
+            if (y < state.height || z >= 3) {
+              leftRulerCtx.fillStyle = y === 0 || y === state.height ? '#22d3ee' : '#a1a1aa';
+              leftRulerCtx.fillText(String(y), cssLw - 12, sy + 1);
+            }
+          } else if (y % minorStep === 0) {
+            leftRulerCtx.strokeStyle = '#3f3f46';
+            leftRulerCtx.beginPath();
+            leftRulerCtx.moveTo(cssLw - 5, sy);
+            leftRulerCtx.lineTo(cssLw, sy);
+            leftRulerCtx.stroke();
+          }
+        }
+
+        // Hover Y marker on left ruler
+        if (state.currentHoverPixel) {
+          const hy = state.panY + state.currentHoverPixel.y * z;
+          leftRulerCtx.fillStyle = 'rgba(34, 211, 238, 0.25)';
+          leftRulerCtx.fillRect(0, hy, cssLw, Math.max(2, z));
+        }
+        leftRulerCtx.restore();
+      }
+
+      function renderDisplay() {
+        const dpr = window.devicePixelRatio || 1;
+        const cw = displayCanvas.width;
+        const ch = displayCanvas.height;
+        const cssW = cw / dpr;
+        const cssH = ch / dpr;
+        const z = state.zoom;
+
+        displayCtx.save();
+        displayCtx.scale(dpr, dpr);
+
+        // Lab desk dark background
+        displayCtx.fillStyle = '#070709';
+        displayCtx.fillRect(0, 0, cssW, cssH);
+
+        const dispX = state.panX;
+        const dispY = state.panY;
+        const dispW = state.width * z;
+        const dispH = state.height * z;
+
+        const profile = PANEL_PROFILES[state.panelProfile] || PANEL_PROFILES.rgb;
+
+        // Hardware PCB / Bezel Frame around the simulated display module
+        displayCtx.save();
+        if (state.showBacklightGlow) {
+          displayCtx.shadowColor = profile.bezelGlow;
+          displayCtx.shadowBlur = 32;
+        }
+        const bezelPadTop = 10;
+        const bezelPadSide = 10;
+        const bezelPadBottom = 22;
+        displayCtx.fillStyle = '#121318';
+        displayCtx.strokeStyle = '#27272a';
+        displayCtx.lineWidth = 2;
+        displayCtx.beginPath();
+        displayCtx.roundRect(
+          dispX - bezelPadSide,
+          dispY - bezelPadTop,
+          dispW + bezelPadSide * 2,
+          dispH + bezelPadTop + bezelPadBottom,
+          7
+        );
+        displayCtx.fill();
+        displayCtx.stroke();
+
+        // Corner PCB mounting holes aesthetic
+        const holeOffsets = [
+          [dispX - 5, dispY - 5],
+          [dispX + dispW + 5, dispY - 5],
+          [dispX - 5, dispY + dispH + 15],
+          [dispX + dispW + 5, dispY + dispH + 15]
+        ];
+        displayCtx.fillStyle = '#09090b';
+        for (const [hx, hy] of holeOffsets) {
+          displayCtx.beginPath();
+          displayCtx.arc(hx, hy, 2, 0, Math.PI * 2);
+          displayCtx.fill();
+        }
+
+        // Bottom bezel silkscreen module badge
+        displayCtx.fillStyle = '#71717a';
+        displayCtx.font = '600 9.5px "JetBrains Mono", monospace';
+        displayCtx.textAlign = 'center';
+        displayCtx.textBaseline = 'middle';
+        displayCtx.fillText(
+          `${state.moduleName} • ${state.width}×${state.height}`,
+          dispX + dispW / 2,
+          dispY + dispH + 11
+        );
+        displayCtx.restore();
+
+        // Populate 32-bit view of offscreen ImageData from framebuffer
+        const img32 = new Uint32Array(offscreenImageData.data.buffer);
+        const offPacked = (0xFF000000 | (profile.offBg[2] << 16) | (profile.offBg[1] << 8) | profile.offBg[0]) >>> 0;
+        const monoPacked = profile.monoTint
+          ? (0xFF000000 | (profile.monoTint[2] << 16) | (profile.monoTint[1] << 8) | profile.monoTint[0]) >>> 0
+          : 0;
+        const topZonePacked = profile.topZoneTint
+          ? (0xFF000000 | (profile.topZoneTint[2] << 16) | (profile.topZoneTint[1] << 8) | profile.topZoneTint[0]) >>> 0
+          : 0;
+        const topZoneCutoff = (profile.topZoneRows || 0) * state.width;
+
+        const buf = state.buffer;
+        const len = buf.length;
+        if (topZonePacked !== 0) {
+          for (let i = 0; i < len; i++) {
+            if (buf[i] === 0) {
+              img32[i] = offPacked;
+            } else {
+              img32[i] = i < topZoneCutoff ? topZonePacked : monoPacked;
+            }
+          }
+        } else if (monoPacked !== 0) {
+          for (let i = 0; i < len; i++) {
+            img32[i] = buf[i] === 0 ? offPacked : monoPacked;
+          }
+        } else {
+          for (let i = 0; i < len; i++) {
+            const p = buf[i];
+            img32[i] = p === 0 ? offPacked : p;
+          }
+        }
+        offscreenCtx.putImageData(offscreenImageData, 0, 0);
+
+        // Draw crisp scaled pixels onto main canvas
+        displayCtx.imageSmoothingEnabled = false;
+        displayCtx.drawImage(offscreenCanvas, dispX, dispY, dispW, dispH);
+
+        // Subtle physical dead-zone seam line between row 15 & row 16 on 0.96" Dual-Zone OLED
+        if (profile.topZoneRows && state.height > profile.topZoneRows) {
+          const seamY = Math.round(dispY + profile.topZoneRows * z) + 0.5;
+          displayCtx.save();
+          displayCtx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+          displayCtx.lineWidth = Math.max(1, Math.min(2, z * 0.16));
+          displayCtx.beginPath();
+          displayCtx.moveTo(dispX, seamY);
+          displayCtx.lineTo(dispX + dispW, seamY);
+          displayCtx.stroke();
+          displayCtx.restore();
+        }
+
+        // Physical Sub-Pixel Gap Matrix Overlay (when zoomed in >= 3x)
+        if (state.showPixelGrid && z >= 3) {
+          displayCtx.strokeStyle = state.panelProfile === 'lcd-green'
+            ? 'rgba(30, 45, 15, 0.22)'
+            : 'rgba(0, 0, 0, 0.42)';
+          displayCtx.lineWidth = 1;
+          displayCtx.beginPath();
+
+          const startX = Math.max(0, Math.floor(-dispX / z));
+          const endX = Math.min(state.width, Math.ceil((cssW - dispX) / z));
+          for (let x = startX; x <= endX; x++) {
+            const sx = Math.round(dispX + x * z) + 0.5;
+            displayCtx.moveTo(sx, Math.max(dispY, 0));
+            displayCtx.lineTo(sx, Math.min(dispY + dispH, cssH));
+          }
+
+          const startY = Math.max(0, Math.floor(-dispY / z));
+          const endY = Math.min(state.height, Math.ceil((cssH - dispY) / z));
+          for (let y = startY; y <= endY; y++) {
+            const sy = Math.round(dispY + y * z) + 0.5;
+            displayCtx.moveTo(Math.max(dispX, 0), sy);
+            displayCtx.lineTo(Math.min(dispX + dispW, cssW), sy);
+          }
+          displayCtx.stroke();
+        }
+
+        // Render Multi-Pixel Selection Highlight & Marching Ants
+        if (state.selectedPixels.size > 0 && state.selectionBounds) {
+          displayCtx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+          const w = state.width;
+          for (const idx of state.selectedPixels) {
+            const px = idx % w;
+            const py = (idx - px) / w;
+            displayCtx.fillRect(dispX + px * z, dispY + py * z, z, z);
+          }
+
+          const b = state.selectionBounds;
+          const bx = dispX + b.minX * z;
+          const by = dispY + b.minY * z;
+          const bw = (b.maxX - b.minX + 1) * z;
+          const bh = (b.maxY - b.minY + 1) * z;
+
+          displayCtx.save();
+          displayCtx.strokeStyle = '#09090b';
+          displayCtx.lineWidth = 2;
+          displayCtx.strokeRect(bx, by, bw, bh);
+
+          displayCtx.strokeStyle = '#fbbf24';
+          displayCtx.lineWidth = 1.5;
+          displayCtx.setLineDash([5, 4]);
+          displayCtx.lineDashOffset = -state.dashOffset;
+          displayCtx.strokeRect(bx, by, bw, bh);
+          displayCtx.restore();
+        }
+
+        // Render Live Shape / Selection Marquee Drag Preview
+        if (state.previewRect) {
+          const r = state.previewRect;
+          const minX = Math.min(r.x0, r.x1);
+          const maxX = Math.max(r.x0, r.x1);
+          const minY = Math.min(r.y0, r.y1);
+          const maxY = Math.max(r.y0, r.y1);
+
+          const rx = dispX + minX * z;
+          const ry = dispY + minY * z;
+          const rw = (maxX - minX + 1) * z;
+          const rh = (maxY - minY + 1) * z;
+
+          displayCtx.save();
+          if (state.tool === 'select') {
+            displayCtx.fillStyle = 'rgba(251, 191, 36, 0.18)';
+            displayCtx.fillRect(rx, ry, rw, rh);
+            displayCtx.strokeStyle = '#fbbf24';
+            displayCtx.lineWidth = 1.5;
+            displayCtx.setLineDash([4, 3]);
+            displayCtx.strokeRect(rx, ry, rw, rh);
+          } else {
+            displayCtx.strokeStyle = state.isBrushOffMode ? '#ef4444' : state.activeColorHex;
+            displayCtx.lineWidth = 2;
+            displayCtx.strokeRect(rx, ry, rw, rh);
+          }
+          displayCtx.restore();
+        }
+
+        if (state.previewLine) {
+          const l = state.previewLine;
+          displayCtx.save();
+          displayCtx.strokeStyle = state.isBrushOffMode ? '#ef4444' : state.activeColorHex;
+          displayCtx.lineWidth = Math.max(1.5, state.brushSize * z * 0.5);
+          displayCtx.beginPath();
+          displayCtx.moveTo(dispX + (l.x0 + 0.5) * z, dispY + (l.y0 + 0.5) * z);
+          displayCtx.lineTo(dispX + (l.x1 + 0.5) * z, dispY + (l.y1 + 0.5) * z);
+          displayCtx.stroke();
+          displayCtx.restore();
+        }
+
+        // Render Live Hover Pixel Cursor Reticle
+        if (state.currentHoverPixel && state.tool !== 'pan' && !state.isSpacePressed) {
+          const hx = state.currentHoverPixel.x;
+          const hy = state.currentHoverPixel.y;
+          const bSize = (state.tool === 'pencil' || state.tool === 'eraser' || state.tool === 'toggle') ? state.brushSize : 1;
+          const offset = Math.floor(bSize / 2);
+
+          const rx = dispX + (hx - offset) * z;
+          const ry = dispY + (hy - offset) * z;
+          const rw = bSize * z;
+          const rh = bSize * z;
+
+          displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          displayCtx.lineWidth = 1.25;
+          displayCtx.strokeRect(rx, ry, rw, rh);
+        }
+
+        displayCtx.restore();
+      }
+
+      function renderAll() {
+        renderRulers();
+        renderDisplay();
+      }
+
+      // =========================================================================
+      // 7. POINTER & KEYBOARD INTERACTION HANDLERS
+      // =========================================================================
+      function clientToPixel(clientX, clientY) {
+        const rect = canvasWrapper.getBoundingClientRect();
+        const localX = clientX - rect.left;
+        const localY = clientY - rect.top;
+        const px = Math.floor((localX - state.panX) / state.zoom);
+        const py = Math.floor((localY - state.panY) / state.zoom);
+        return {
+          x: px,
+          y: py,
+          inside: px >= 0 && py >= 0 && px < state.width && py < state.height
+        };
+      }
+
+      function updateHoverTelemetry(pixelInfo) {
+        const coordsEl = document.getElementById('hudCoords');
+        const swatchEl = document.getElementById('hudSwatch');
+        const colorEl = document.getElementById('hudColor');
+
+        if (!pixelInfo || !pixelInfo.inside) {
+          state.currentHoverPixel = null;
+          coordsEl.textContent = '---, ---';
+          swatchEl.style.backgroundColor = '#09090b';
+          colorEl.textContent = 'OFF';
+          return;
+        }
+
+        state.currentHoverPixel = { x: pixelInfo.x, y: pixelInfo.y };
+        coordsEl.textContent = `${String(pixelInfo.x).padStart(3, ' ')}, ${String(pixelInfo.y).padStart(3, ' ')}`;
+
+        const packed = state.buffer[pixelInfo.y * state.width + pixelInfo.x];
+        if (packed === 0) {
+          swatchEl.style.backgroundColor = '#09090b';
+          colorEl.textContent = 'OFF (0x0000)';
+        } else {
+          const hex = packedToHex(packed);
+          const rgb565 = '0x' + packedToRgb565(packed).toString(16).toUpperCase().padStart(4, '0');
+          swatchEl.style.backgroundColor = hex;
+          colorEl.textContent = `${hex} (${rgb565})`;
+        }
+      }
+
+      function getEffectivePaintPacked(isRightClick = false) {
+        if (isRightClick || state.tool === 'eraser' || state.isBrushOffMode) {
+          return 0;
+        }
+        return hexToPacked(state.activeColorHex);
+      }
+
+      canvasWrapper.addEventListener('contextmenu', e => e.preventDefault());
+
+      canvasWrapper.addEventListener('pointerdown', (e) => {
+        canvasWrapper.setPointerCapture(e.pointerId);
+        state.isPointerDown = true;
+        state.pointerButton = e.button;
+        state.dragStartScreen = { x: e.clientX, y: e.clientY };
+        state.panStart = { x: state.panX, y: state.panY };
+
+        // Pan mode via Middle Click, Spacebar+Drag, or Pan Tool
+        if (e.button === 1 || state.isSpacePressed || state.tool === 'pan') {
+          canvasWrapper.style.cursor = 'grabbing';
+          return;
+        }
+
+        const p = clientToPixel(e.clientX, e.clientY);
+        const clampedX = Math.max(0, Math.min(state.width - 1, p.x));
+        const clampedY = Math.max(0, Math.min(state.height - 1, p.y));
+        state.dragStartPixel = { x: clampedX, y: clampedY };
+        state.lastDrawnPixel = { x: clampedX, y: clampedY };
+
+        const isRight = e.button === 2;
+        const paintVal = getEffectivePaintPacked(isRight);
+
+        if (state.tool === 'pencil' || state.tool === 'eraser') {
+          saveUndoSnapshot();
+          paintBrushAt(clampedX, clampedY, paintVal);
+          renderAll();
+        } else if (state.tool === 'toggle') {
+          saveUndoSnapshot();
+          const currentVal = state.buffer[clampedY * state.width + clampedX];
+          state.toggleStrokeTargetState = (currentVal === 0);
+          const targetPacked = state.toggleStrokeTargetState ? hexToPacked(state.activeColorHex) : 0;
+          paintBrushAt(clampedX, clampedY, targetPacked);
+          renderAll();
+        } else if (state.tool === 'select') {
+          state.previewRect = { x0: clampedX, y0: clampedY, x1: clampedX, y1: clampedY };
+          renderAll();
+        } else if (state.tool === 'rect' || state.tool === 'rect-fill') {
+          state.previewRect = { x0: clampedX, y0: clampedY, x1: clampedX, y1: clampedY };
+          renderAll();
+        } else if (state.tool === 'line') {
+          state.previewLine = { x0: clampedX, y0: clampedY, x1: clampedX, y1: clampedY };
+          renderAll();
+        } else if (state.tool === 'fill') {
+          if (p.inside) {
+            saveUndoSnapshot();
+            floodFill(p.x, p.y, paintVal);
+            renderAll();
+          }
+        } else if (state.tool === 'picker') {
+          if (p.inside) {
+            const picked = state.buffer[p.y * state.width + p.x];
+            if (picked === 0) {
+              setBrushOffMode(true);
+            } else {
+              setActiveColor(packedToHex(picked));
+            }
+          }
+        }
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        const p = clientToPixel(e.clientX, e.clientY);
+        updateHoverTelemetry(p);
+
+        if (!state.isPointerDown) {
+          renderAll();
+          return;
+        }
+
+        if (state.pointerButton === 1 || state.isSpacePressed || state.tool === 'pan') {
+          state.panX = state.panStart.x + (e.clientX - state.dragStartScreen.x);
+          state.panY = state.panStart.y + (e.clientY - state.dragStartScreen.y);
+          renderAll();
+          return;
+        }
+
+        const clampedX = Math.max(0, Math.min(state.width - 1, p.x));
+        const clampedY = Math.max(0, Math.min(state.height - 1, p.y));
+        const isRight = state.pointerButton === 2;
+        const paintVal = getEffectivePaintPacked(isRight);
+
+        if (state.tool === 'pencil' || state.tool === 'eraser') {
+          if (state.lastDrawnPixel) {
+            drawLinePixels(state.lastDrawnPixel.x, state.lastDrawnPixel.y, clampedX, clampedY, paintVal, true);
+          } else {
+            paintBrushAt(clampedX, clampedY, paintVal);
+          }
+          state.lastDrawnPixel = { x: clampedX, y: clampedY };
+          renderAll();
+        } else if (state.tool === 'toggle') {
+          const targetPacked = state.toggleStrokeTargetState ? hexToPacked(state.activeColorHex) : 0;
+          if (state.lastDrawnPixel) {
+            drawLinePixels(state.lastDrawnPixel.x, state.lastDrawnPixel.y, clampedX, clampedY, targetPacked, true);
+          }
+          state.lastDrawnPixel = { x: clampedX, y: clampedY };
+          renderAll();
+        } else if (state.tool === 'select' || state.tool === 'rect' || state.tool === 'rect-fill') {
+          if (state.dragStartPixel) {
+            state.previewRect = {
+              x0: state.dragStartPixel.x,
+              y0: state.dragStartPixel.y,
+              x1: clampedX,
+              y1: clampedY
+            };
+            renderAll();
+          }
+        } else if (state.tool === 'line') {
+          if (state.dragStartPixel) {
+            state.previewLine = {
+              x0: state.dragStartPixel.x,
+              y0: state.dragStartPixel.y,
+              x1: clampedX,
+              y1: clampedY
+            };
+            renderAll();
+          }
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!state.isPointerDown) return;
+        state.isPointerDown = false;
+        canvasWrapper.style.cursor = (state.tool === 'pan' || state.isSpacePressed) ? 'grab' : 'crosshair';
+
+        const isRight = state.pointerButton === 2;
+        const paintVal = getEffectivePaintPacked(isRight);
+
+        if (state.tool === 'select' && state.previewRect) {
+          const r = state.previewRect;
+          selectRectRegion(r.x0, r.y0, r.x1, r.y1, e.shiftKey);
+          state.previewRect = null;
+          renderAll();
+        } else if ((state.tool === 'rect' || state.tool === 'rect-fill') && state.previewRect) {
+          saveUndoSnapshot();
+          const r = state.previewRect;
+          drawRectPixels(r.x0, r.y0, r.x1, r.y1, paintVal, state.tool === 'rect-fill');
+          state.previewRect = null;
+          renderAll();
+        } else if (state.tool === 'line' && state.previewLine) {
+          saveUndoSnapshot();
+          const l = state.previewLine;
+          drawLinePixels(l.x0, l.y0, l.x1, l.y1, paintVal, true);
+          state.previewLine = null;
+          renderAll();
+        }
+
+        state.dragStartPixel = null;
+        state.lastDrawnPixel = null;
+      });
+
+      // Mouse Wheel Zoom
+      canvasWrapper.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 1 : -1;
+        const step = state.zoom >= 6 ? 2 : 1;
+        setZoom(state.zoom + delta * step, e.clientX, e.clientY);
+      }, { passive: false });
+
+      // Keyboard Shortcuts
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          state.isSpacePressed = true;
+          canvasWrapper.style.cursor = 'grab';
+          return;
+        }
+
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+          e.preventDefault();
+          if (e.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          e.preventDefault();
+          redo();
+          return;
+        }
+
+        switch (e.key.toLowerCase()) {
+          case 'p': selectTool('pencil'); break;
+          case 't': selectTool('toggle'); break;
+          case 'm': selectTool('select'); break;
+          case 'e': selectTool('eraser'); break;
+          case 'l': selectTool('line'); break;
+          case 'r': selectTool(e.shiftKey ? 'rect-fill' : 'rect'); break;
+          case 'g': selectTool('fill'); break;
+          case 'i': selectTool('picker'); break;
+          case 'h': selectTool('pan'); break;
+          case 'escape':
+            clearSelection();
+            renderAll();
+            break;
+          case 'delete':
+          case 'backspace':
+            if (state.selectedPixels.size > 0) {
+              applyColorToSelection(0);
+            }
+            break;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'Space') {
+          state.isSpacePressed = false;
+          canvasWrapper.style.cursor = state.tool === 'pan' ? 'grab' : 'crosshair';
+        }
+      });
+
+      // =========================================================================
+      // 8. UI CONTROLS, PALETTE & MULTI-SELECTION COLORING
+      // =========================================================================
+      function selectTool(toolName) {
+        state.tool = toolName;
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tool === toolName);
+        });
+        canvasWrapper.style.cursor = toolName === 'pan' ? 'grab' : 'crosshair';
+      }
+
+      document.querySelectorAll('.tool-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectTool(btn.dataset.tool));
+      });
+
+      function setActiveColor(hex) {
+        state.isBrushOffMode = false;
+        state.activeColorHex = hex.toUpperCase();
+        document.getElementById('activeColorPreview').style.backgroundColor = state.activeColorHex;
+        document.getElementById('activeColorHex').textContent = state.activeColorHex;
+        document.getElementById('customColorInput').value = state.activeColorHex;
+        document.getElementById('btnSelectOffState').classList.remove('ring-2', 'ring-red-500', 'bg-zinc-800');
+
+        // Crucial feature: If multi-pixel selection is active, immediately color all selected pixels!
+        if (state.selectedPixels.size > 0) {
+          applyColorToSelection(hexToPacked(state.activeColorHex));
+        }
+      }
+
+      function setBrushOffMode(enabled) {
+        state.isBrushOffMode = enabled;
+        const btnOff = document.getElementById('btnSelectOffState');
+        if (enabled) {
+          btnOff.classList.add('ring-2', 'ring-red-500', 'bg-zinc-800');
+          document.getElementById('activeColorHex').textContent = 'OFF (UNLIT)';
+          if (state.selectedPixels.size > 0) {
+            applyColorToSelection(0);
+          }
+        } else {
+          btnOff.classList.remove('ring-2', 'ring-red-500', 'bg-zinc-800');
+        }
+      }
+
+      // Build Bottom Paint Palette Swatches
+      const paletteContainer = document.getElementById('paletteContainer');
+      PALETTE_SWATCHES.forEach(swatch => {
+        const btn = document.createElement('button');
+        btn.title = `${swatch.name} (${swatch.hex}) — Click to pick or fill selection`;
+        btn.className = 'w-7 h-7 sm:w-8 sm:h-8 rounded-lg border border-zinc-600/80 hover:scale-110 active:scale-95 transition-transform flex-none shadow-sm';
+        btn.style.backgroundColor = swatch.hex;
+        btn.addEventListener('click', () => setActiveColor(swatch.hex));
+        paletteContainer.appendChild(btn);
+      });
+
+      document.getElementById('customColorInput').addEventListener('input', (e) => {
+        setActiveColor(e.target.value);
+      });
+
+      document.getElementById('btnSelectOffState').addEventListener('click', () => {
+        setBrushOffMode(true);
+      });
+
+      // Selection Action Buttons
+      document.getElementById('btnFillSelection').addEventListener('click', () => {
+        const val = state.isBrushOffMode ? 0 : hexToPacked(state.activeColorHex);
+        applyColorToSelection(val);
+      });
+      document.getElementById('btnTurnOffSelection').addEventListener('click', () => {
+        applyColorToSelection(0);
+      });
+      document.getElementById('btnInvertSelection').addEventListener('click', () => {
+        invertSelectionPixels();
+      });
+      document.getElementById('btnClearSelection').addEventListener('click', () => {
+        clearSelection();
+        renderAll();
+      });
+
+      // Resolution & Orientation Switching
+      function applyDisplayModule(baseW, baseH, portrait, moduleName = null, recommendedProfile = null) {
+        state.baseWidth = baseW;
+        state.baseHeight = baseH;
+        state.isPortrait = portrait;
+        if (moduleName) {
+          state.moduleName = moduleName;
+        }
+        if (recommendedProfile) {
+          state.panelProfile = recommendedProfile;
+          document.getElementById('panelProfileSelect').value = recommendedProfile;
+        }
+
+        const targetW = portrait ? Math.min(baseW, baseH) : Math.max(baseW, baseH);
+        const targetH = portrait ? Math.max(baseW, baseH) : Math.min(baseW, baseH);
+
+        initBuffer(targetW, targetH, true);
+        fitDisplayToScreen();
+      }
+
+      document.getElementById('displayPresetSelect').addEventListener('change', (e) => {
+        const opt = e.target.selectedOptions[0];
+        if (!opt) return;
+        const w = Number(opt.dataset.w);
+        const h = Number(opt.dataset.h);
+        const name = opt.dataset.name;
+        const profile = opt.dataset.profile;
+        // Preserve natural default orientation (e.g., 320x480 or 128x160 start portrait, 128x64 start landscape)
+        const defaultPortrait = h > w;
+        applyDisplayModule(w, h, defaultPortrait, name, profile);
+      });
+
+      document.getElementById('btnRotate').addEventListener('click', () => {
+        applyDisplayModule(state.baseWidth, state.baseHeight, !state.isPortrait);
+      });
+
+      document.getElementById('panelProfileSelect').addEventListener('change', (e) => {
+        state.panelProfile = e.target.value;
+        renderAll();
+      });
+
+      // Zoom & Visual Effects Controls
+      document.getElementById('zoomSelect').addEventListener('change', (e) => {
+        setZoom(Number(e.target.value));
+      });
+      document.getElementById('btnZoomIn').addEventListener('click', () => setZoom(state.zoom + 1));
+      document.getElementById('btnZoomOut').addEventListener('click', () => setZoom(state.zoom - 1));
+      document.getElementById('btnFitScreen').addEventListener('click', () => fitDisplayToScreen());
+
+      document.getElementById('btnToggleGrid').addEventListener('click', (e) => {
+        state.showPixelGrid = !state.showPixelGrid;
+        e.currentTarget.classList.toggle('border-cyan-500/40', state.showPixelGrid);
+        e.currentTarget.classList.toggle('text-cyan-300', state.showPixelGrid);
+        e.currentTarget.classList.toggle('border-zinc-700/80', !state.showPixelGrid);
+        e.currentTarget.classList.toggle('text-zinc-400', !state.showPixelGrid);
+        renderAll();
+      });
+
+      document.getElementById('btnToggleGlow').addEventListener('click', (e) => {
+        state.showBacklightGlow = !state.showBacklightGlow;
+        e.currentTarget.classList.toggle('border-amber-500/50', state.showBacklightGlow);
+        e.currentTarget.classList.toggle('bg-amber-500/10', state.showBacklightGlow);
+        renderAll();
+      });
+
+      document.getElementById('brushSizeSelect').addEventListener('change', (e) => {
+        state.brushSize = Number(e.target.value);
+      });
+
+      document.getElementById('btnUndo').addEventListener('click', undo);
+      document.getElementById('btnRedo').addEventListener('click', redo);
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        saveUndoSnapshot();
+        state.buffer.fill(0);
+        clearSelection();
+        renderAll();
+      });
+
+      // =========================================================================
+      // 9. EMBEDDED DEMO SCREEN PRESETS (BITMAP FONT & GRAPHICS GENERATOR)
+      // =========================================================================
+      const MINI_FONT_5X7 = {
+        'A': [0x1E,0x05,0x05,0x05,0x1E], 'B': [0x1F,0x15,0x15,0x15,0x0A], 'C': [0x0E,0x11,0x11,0x11,0x0A],
+        'D': [0x1F,0x11,0x11,0x11,0x0E], 'E': [0x1F,0x15,0x15,0x15,0x11], 'F': [0x1F,0x05,0x05,0x05,0x01],
+        'G': [0x0E,0x11,0x15,0x15,0x1D], 'H': [0x1F,0x04,0x04,0x04,0x1F], 'I': [0x11,0x11,0x1F,0x11,0x11],
+        'J': [0x08,0x10,0x10,0x10,0x0F], 'K': [0x1F,0x04,0x0A,0x11,0x00], 'L': [0x1F,0x10,0x10,0x10,0x10],
+        'M': [0x1F,0x02,0x04,0x02,0x1F], 'N': [0x1F,0x02,0x04,0x08,0x1F], 'O': [0x0E,0x11,0x11,0x11,0x0E],
+        'P': [0x1F,0x05,0x05,0x05,0x02], 'Q': [0x0E,0x11,0x15,0x09,0x16], 'R': [0x1F,0x05,0x0D,0x15,0x02],
+        'S': [0x12,0x15,0x15,0x15,0x09], 'T': [0x01,0x01,0x1F,0x01,0x01], 'U': [0x0F,0x10,0x10,0x10,0x0F],
+        'V': [0x07,0x08,0x10,0x08,0x07], 'W': [0x0F,0x10,0x0C,0x10,0x0F], 'X': [0x11,0x0A,0x04,0x0A,0x11],
+        'Y': [0x03,0x04,0x18,0x04,0x03], 'Z': [0x11,0x19,0x15,0x13,0x11],
+        '0': [0x0E,0x19,0x15,0x13,0x0E], '1': [0x12,0x1F,0x10,0x00,0x00], '2': [0x12,0x19,0x15,0x15,0x12],
+        '3': [0x11,0x15,0x15,0x15,0x0A], '4': [0x07,0x04,0x04,0x1F,0x04], '5': [0x17,0x15,0x15,0x15,0x09],
+        '6': [0x0E,0x15,0x15,0x15,0x08], '7': [0x01,0x01,0x19,0x05,0x03], '8': [0x0A,0x15,0x15,0x15,0x0A],
+        '9': [0x02,0x15,0x15,0x15,0x0E], ':': [0x00,0x0A,0x00,0x00,0x00], '.': [0x00,0x10,0x00,0x00,0x00],
+        '-': [0x04,0x04,0x04,0x04,0x04], '/': [0x10,0x08,0x04,0x02,0x01], '%': [0x13,0x0B,0x04,0x1A,0x19],
+        '(': [0x00,0x0E,0x11,0x00,0x00], ')': [0x00,0x11,0x0E,0x00,0x00], '>': [0x11,0x0A,0x04,0x00,0x00],
+        '_': [0x10,0x10,0x10,0x10,0x10], '!': [0x00,0x17,0x00,0x00,0x00], ' ': [0x00,0x00,0x00,0x00,0x00]
+      };
+
+      function drawText5x7(text, startX, startY, packedColor, scale = 1) {
+        let cursorX = startX;
+        const upper = text.toUpperCase();
+        for (let i = 0; i < upper.length; i++) {
+          const glyph = MINI_FONT_5X7[upper[i]] || MINI_FONT_5X7[' '];
+          for (let col = 0; col < 5; col++) {
+            const bits = glyph[col];
+            for (let row = 0; row < 7; row++) {
+              if (bits & (1 << row)) {
+                for (let sy = 0; sy < scale; sy++) {
+                  for (let sx = 0; sx < scale; sx++) {
+                    setPixelRaw(cursorX + col * scale + sx, startY + row * scale + sy, packedColor);
+                  }
+                }
+              }
+            }
+          }
+          cursorX += 6 * scale;
+        }
+      }
+
+      function loadPreset(name) {
+        saveUndoSnapshot();
+        state.buffer.fill(0);
+        clearSelection();
+
+        const w = state.width;
+        const h = state.height;
+        const cyan = hexToPacked('#00E5FF');
+        const green = hexToPacked('#00FF66');
+        const amber = hexToPacked('#FFB300');
+        const red = hexToPacked('#FF2A55');
+        const white = hexToPacked('#FFFFFF');
+        const slate = hexToPacked('#37474F');
+        const blue = hexToPacked('#2979FF');
+
+        if (name === 'dashboard') {
+          if (w <= 128 && h <= 64) {
+            // Compact 0.96" / 1.3" / 0.91" OLED Sensor & Status Widget Layout
+            if (h >= 64) {
+              // Top 16px header bar (aligns cleanly with 0.96" OLED Yellow/Blue dual-zone boundary!)
+              drawRectPixels(0, 0, w - 1, 14, amber, false);
+              drawText5x7(w >= 128 ? 'OLED 0.96" MON' : 'OLED MON', 4, 4, amber, 1);
+              if (w >= 128) drawText5x7('I2C', w - 22, 4, green, 1);
+
+              drawText5x7('24.8C', 4, 21, cyan, w >= 128 ? 2 : 1);
+              drawText5x7('RH 58%', 4, 41, white, 1);
+
+              // Mini sparkline bars on right half
+              const barStartX = w >= 128 ? 72 : 34;
+              const bars = Math.max(4, Math.floor((w - barStartX - 4) / 5));
+              for (let i = 0; i < bars; i++) {
+                const bh = 6 + Math.floor(Math.abs(Math.sin(i * 0.7)) * 28);
+                drawRectPixels(barStartX + i * 5, h - 5 - bh, barStartX + i * 5 + 3, h - 5, cyan, true);
+              }
+              drawRectPixels(0, 17, w - 1, h - 1, slate, false);
+            } else {
+              // 128x32 or 64x32 ultra-wide / micro OLED layout
+              drawRectPixels(0, 0, w - 1, h - 1, cyan, false);
+              drawText5x7(w >= 128 ? 'SSD1306 128X32' : '64X32', 4, 4, cyan, 1);
+              drawText5x7(w >= 128 ? 'TEMP:24.8C  58%' : '24.8C', 4, 17, white, 1);
+            }
+          } else {
+            // Standard Larger TFT / Square OLED Dashboard
+            drawRectPixels(0, 0, w - 1, h - 1, slate, false);
+            drawRectPixels(2, 2, w - 3, 22, blue, true);
+            drawText5x7(w >= 240 ? `ESP32 TELEMETRY ${w}X${h}` : `${w}X${h} UI`, 8, 9, white, 1);
+            if (w >= 240) drawText5x7('WIFI:OK', w - 50, 9, green, 1);
+
+            const halfW = w >= 200 ? Math.floor(w / 2) - 4 : w - 9;
+            drawRectPixels(8, 30, halfW, 96, cyan, false);
+            drawText5x7('TEMP SENSOR', 14, 36, cyan, 1);
+            drawText5x7('24.8 C', 14, 54, white, w >= 200 ? 3 : 2);
+            drawText5x7('TARGET: 25.0C', 14, 82, green, 1);
+
+            if (w >= 200) {
+              drawRectPixels(Math.floor(w / 2) + 4, 30, w - 9, 96, amber, false);
+              drawText5x7('HUMIDITY', Math.floor(w / 2) + 10, 36, amber, 1);
+              drawText5x7('58%', Math.floor(w / 2) + 10, 54, white, 3);
+              drawText5x7('RH OPTIMAL', Math.floor(w / 2) + 10, 82, amber, 1);
+            }
+
+            // Bottom Bar Graph
+            if (h >= 128) {
+              drawRectPixels(8, 104, w - 9, h - 10, slate, false);
+              drawText5x7(w >= 200 ? 'CPU & BUS LOAD HISTORY' : 'LOAD HISTORY', 14, 110, white, 1);
+              const barCount = Math.max(4, Math.floor((w - 28) / 10));
+              for (let i = 0; i < barCount; i++) {
+                const maxBarH = Math.max(10, h - 135);
+                const bh = 6 + Math.floor(Math.abs(Math.sin(i * 0.45)) * maxBarH);
+                const bx = 14 + i * 10;
+                const byTop = h - 16 - bh;
+                const barCol = bh > maxBarH * 0.75 ? red : (bh > maxBarH * 0.45 ? amber : green);
+                drawRectPixels(bx, byTop, bx + 6, h - 16, barCol, true);
+              }
+            }
+          }
+        } else if (name === 'calibration') {
+          // 1px Border & Crosshairs
+          drawRectPixels(0, 0, w - 1, h - 1, white, false);
+          drawLinePixels(0, 0, w - 1, h - 1, slate, false);
+          drawLinePixels(w - 1, 0, 0, h - 1, slate, false);
+
+          // 20px Grid markers
+          for (let x = 0; x < w; x += 20) {
+            drawLinePixels(x, 0, x, 6, cyan, false);
+            drawLinePixels(x, h - 7, x, h - 1, cyan, false);
+          }
+          for (let y = 0; y < h; y += 20) {
+            drawLinePixels(0, y, 6, y, cyan, false);
+            drawLinePixels(w - 7, y, w - 1, y, cyan, false);
+          }
+
+          // Color Bars
+          const colors = [white, hexToPacked('#FFEA00'), cyan, green, hexToPacked('#F50057'), red, blue];
+          const barW = Math.floor((w - 40) / colors.length);
+          colors.forEach((col, idx) => {
+            drawRectPixels(20 + idx * barW, 30, 20 + (idx + 1) * barW - 2, 90, col, true);
+          });
+          drawText5x7(`DISPLAY MATRIX ${w}X${h}`, 24, 104, white, 2);
+          drawText5x7('1PX ALIGNMENT TEST', 24, 128, cyan, 1);
+        } else if (name === 'terminal') {
+          const lines = [
+            ['> BOOTING DIY TFT KERNEL...', green],
+            [`> FRAMEBUFFER: ${w}X${h} PX`, cyan],
+            ['> SPI CLOCK: 40.0 MHZ OK', white],
+            ['> MOUNTING /LITTLEFS... DONE', white],
+            ['> READY FOR PIXEL INPUT_', amber]
+          ];
+          lines.forEach(([txt, col], idx) => {
+            drawText5x7(txt, 10, 12 + idx * 18, col, 1);
+          });
+        } else if (name === 'invader') {
+          const sprite = [
+            '00100000100',
+            '00010001000',
+            '00111111100',
+            '01101110110',
+            '11111111111',
+            '10111111101',
+            '10100000101',
+            '00011011000'
+          ];
+          const scale = Math.max(2, Math.min(6, Math.floor(Math.min(w / 18, h / 14))));
+          const ox = Math.floor((w - 11 * scale) / 2);
+          const oy = Math.max(2, Math.floor((h - 8 * scale) / 2) - (h >= 64 ? 6 : 0));
+          sprite.forEach((rowStr, r) => {
+            for (let c = 0; c < rowStr.length; c++) {
+              if (rowStr[c] === '1') {
+                drawRectPixels(ox + c * scale, oy + r * scale, ox + (c + 1) * scale - 1, oy + (r + 1) * scale - 1, green, true);
+              }
+            }
+          });
+          if (h >= 64 && w >= 96) {
+            drawText5x7('SCORE: 04200', Math.max(4, Math.floor(w / 2) - 36), Math.min(h - 9, oy + 8 * scale + 6), white, 1);
+          }
+        } else if (name === 'waveform') {
+          drawRectPixels(0, 0, w - 1, h - 1, slate, false);
+          for (let x = 20; x < w; x += 20) drawLinePixels(x, 0, x, h - 1, hexToPacked('#1E293B'), false);
+          for (let y = 20; y < h; y += 20) drawLinePixels(0, y, w - 1, y, hexToPacked('#1E293B'), false);
+          drawText5x7('CH1: 500MV/DIV  1.0KHZ', 10, 8, amber, 1);
+          const midY = Math.floor(h / 2);
+          let prevX = 0, prevY = midY;
+          for (let x = 0; x < w; x++) {
+            const y = Math.round(midY + Math.sin(x * 0.065) * (h * 0.28) + Math.sin(x * 0.195) * (h * 0.08));
+            if (x > 0) drawLinePixels(prevX, prevY, x, y, amber, false);
+            prevX = x;
+            prevY = y;
+          }
+        }
+
+        renderAll();
+      }
+
+      document.getElementById('presetSelect').addEventListener('change', (e) => {
+        if (e.target.value) {
+          loadPreset(e.target.value);
+          e.target.value = '';
+        }
+      });
+
+      // =========================================================================
+      // 10. C / C++ EMBEDDED CODE & PNG EXPORT MODAL
+      // =========================================================================
+      function generateExportCode() {
+        const format = document.getElementById('exportFormatSelect').value;
+        const w = state.width;
+        const h = state.height;
+        const outEl = document.getElementById('exportCodeOutput');
+        document.getElementById('exportStatsLabel').textContent =
+          `Resolution: ${w}×${h} (${(w * h).toLocaleString()} pixels)`;
+
+        if (format === 'rgb565') {
+          let lines = [
+            `// Generated by DIY Pixel Display Simulator (${w}x${h} RGB565)`,
+            `#include <stdint.h>`,
+            `#ifdef __AVR__`,
+            `  #include <avr/pgmspace.h>`,
+            `#else`,
+            `  #define PROGMEM`,
+            `#endif`,
+            ``,
+            `const uint16_t display_bitmap_${w}x${h}[${w * h}] PROGMEM = {`
+          ];
+
+          let rowVals = [];
+          for (let i = 0; i < state.buffer.length; i++) {
+            const rgb565 = packedToRgb565(state.buffer[i]);
+            rowVals.push('0x' + rgb565.toString(16).toUpperCase().padStart(4, '0'));
+            if (rowVals.length === 16) {
+              lines.push('  ' + rowVals.join(', ') + ',');
+              rowVals = [];
+            }
+          }
+          if (rowVals.length > 0) {
+            lines.push('  ' + rowVals.join(', '));
+          }
+          lines.push('};');
+          outEl.value = lines.join('\n');
+        } else {
+          // 1-Bit Monochrome horizontal byte packing (MSB first, Adafruit_GFX drawBitmap format)
+          const bytesPerRow = Math.ceil(w / 8);
+          const totalBytes = bytesPerRow * h;
+          let lines = [
+            `// Generated by DIY Pixel Display Simulator (${w}x${h} 1-Bit Monochrome)`,
+            `// Compatible with Adafruit_GFX display.drawBitmap(0, 0, bitmap, ${w}, ${h}, WHITE);`,
+            `#include <stdint.h>`,
+            ``,
+            `const uint8_t mono_bitmap_${w}x${h}[${totalBytes}] = {`
+          ];
+
+          let rowBytes = [];
+          for (let y = 0; y < h; y++) {
+            for (let bx = 0; bx < bytesPerRow; bx++) {
+              let byteVal = 0;
+              for (let bit = 0; bit < 8; bit++) {
+                const px = bx * 8 + bit;
+                if (px < w && state.buffer[y * w + px] !== 0) {
+                  byteVal |= (1 << (7 - bit));
+                }
+              }
+              rowBytes.push('0x' + byteVal.toString(16).toUpperCase().padStart(2, '0'));
+              if (rowBytes.length === 16) {
+                lines.push('  ' + rowBytes.join(', ') + ',');
+                rowBytes = [];
+              }
+            }
+          }
+          if (rowBytes.length > 0) {
+            lines.push('  ' + rowBytes.join(', '));
+          }
+          lines.push('};');
+          outEl.value = lines.join('\n');
+        }
+      }
+
+      document.getElementById('btnExportModal').addEventListener('click', () => {
+        generateExportCode();
+        document.getElementById('exportModal').classList.remove('hidden');
+      });
+
+      document.getElementById('btnCloseExport').addEventListener('click', () => {
+        document.getElementById('exportModal').classList.add('hidden');
+      });
+
+      document.getElementById('exportFormatSelect').addEventListener('change', generateExportCode);
+
+      document.getElementById('btnCopyCode').addEventListener('click', () => {
+        const textarea = document.getElementById('exportCodeOutput');
+        textarea.select();
+        document.execCommand('copy');
+        const toast = document.getElementById('copyFeedbackToast');
+        toast.style.opacity = '1';
+        setTimeout(() => { toast.style.opacity = '0'; }, 2000);
+      });
+
+      document.getElementById('btnDownloadPng').addEventListener('click', () => {
+        // Ensure offscreenCanvas has latest frame rendered
+        renderDisplay();
+        const link = document.createElement('a');
+        link.download = `display_${state.width}x${state.height}.png`;
+        link.href = offscreenCanvas.toDataURL('image/png');
+        link.click();
+      });
+
+      // =========================================================================
+      // 11. BOOTSTRAP & MARCHING ANTS ANIMATION LOOP
+      // =========================================================================
+      window.addEventListener('resize', resizeCanvases);
+
+      window.onload = () => {
+        initBuffer(320, 240, false);
+        resizeCanvases();
+        fitDisplayToScreen();
+        loadPreset('dashboard');
+
+        // Subtle animation tick only when selection marching ants are visible
+        function animateSelection() {
+          if (state.selectedPixels.size > 0) {
+            state.dashOffset = (state.dashOffset + 0.5) % 18;
+            renderDisplay();
+          }
+          requestAnimationFrame(animateSelection);
+        }
+        requestAnimationFrame(animateSelection);
+      };
+    })();
+  </script>
+</body>
+</html>
